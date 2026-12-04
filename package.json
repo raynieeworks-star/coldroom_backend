@@ -1,7 +1,7 @@
 {
   "name": "coldroom-backend",
   "version": "1.0.0",
-  "description": "Ice Vault \u2013 backend API for farmers' cold room services (farmer/trader, attendant, operator, admin)",
+  "description": "Ice Vault – backend API for farmers' cold room services (farmer/trader, attendant, operator, admin)",
   "type": "module",
   "main": "src/server.js",
   "engines": {
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "nodemon src/server.js",
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
     "setup": "npm run migrate && npm run seed",
@@ -28,5 +28,10 @@
     "morgan": "^1.12.1",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2"
   }
 }
