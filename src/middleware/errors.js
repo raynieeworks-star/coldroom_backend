@@ -14,6 +14,7 @@ export function errorHandler(err, req, res, next) {
     }
 
     const requestedStatus = err?.status ?? err?.statusCode;
+    const isMulterError = err?.name === 'MulterError';
     const isValidationError =
         err?.name === 'ValidationError' ||
         err?.name === 'ZodError' ||
@@ -21,12 +22,22 @@ export function errorHandler(err, req, res, next) {
     const status =
         Number.isInteger(requestedStatus) && requestedStatus >= 400 && requestedStatus <= 599
             ? requestedStatus
+            : isMulterError
+              ? ['LIMIT_FILE_SIZE', 'LIMIT_FILE_COUNT', 'LIMIT_PART_COUNT'].includes(err.code)
+                  ? 413
+                  : 400
             : isValidationError
               ? 400
               : 500;
 
     const code =
-        typeof err?.code === 'string'
+        isMulterError
+            ? err.code === 'LIMIT_FILE_SIZE'
+                ? 'FILE_TOO_LARGE'
+                : err.code === 'LIMIT_FILE_COUNT'
+                  ? 'TOO_MANY_FILES'
+                  : 'INVALID_UPLOAD'
+            : typeof err?.code === 'string'
             ? err.code
             : status === 400
               ? 'VALIDATION_ERROR'
