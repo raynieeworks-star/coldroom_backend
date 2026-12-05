@@ -55,10 +55,6 @@ export function errorHandler(err, req, res, next) {
                           ? 'SERVER_ERROR'
                           : 'REQUEST_ERROR';
 
-    if (status >= 500) {
-        console.error(err);
-    }
-
     const response = {
         success: false,
         message:

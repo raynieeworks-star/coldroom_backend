@@ -5,6 +5,10 @@ dotenv.config();
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 const port = Number(process.env.PORT || process.env.port || 5000);
+const mongoUri =
+    process.env.MONGO_URI ||
+    process.env.mongo_uri ||
+    (nodeEnv === 'production' ? '' : 'mongodb://127.0.0.1:27017/coldroom');
 const configuredJwtSecret = process.env.JWT_SECRET || process.env.jwt_secret;
 const jwtSecret =
     configuredJwtSecret ||
@@ -16,6 +20,10 @@ const corsOrigins = (process.env.CORS_ORIGINS || '')
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT must be an integer between 1 and 65535.');
+}
+
+if (nodeEnv === 'production' && !mongoUri) {
+    throw new Error('Set MONGO_URI to a MongoDB connection string in production.');
 }
 
 if (
@@ -32,7 +40,7 @@ if (
 export const config = Object.freeze({
     nodeEnv,
     port,
-    databaseUrl: process.env.DATABASE_URL || '',
+    mongoUri,
     jwtSecret,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || process.env.jwt_expires_in || '7d',
     storageConnection:
