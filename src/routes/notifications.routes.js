@@ -6,7 +6,7 @@ import {
   getNotificationById,
   markAsRead, 
   deleteNotification,
-} from "../controllers/notification.controller.js";
+} from "../controllers/notifications.controller.js";
 
 const router = Router();
 

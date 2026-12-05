@@ -9,7 +9,7 @@ import {
   deleteFacility,
   
   getFacilityAvailability,
-} from "../controllers/facility.controller.js";
+} from "../controllers/facilities.controller.js";
 
 const router = Router();
 

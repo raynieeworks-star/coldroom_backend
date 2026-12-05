@@ -6,7 +6,7 @@ import {
   getPaymentById,
   getMyPayments,
   getPaymentHistory,
-} from "../controllers/payment.controller.js";
+} from "../controllers/payments.controller.js";
 
 const router = Router();
 
