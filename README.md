@@ -2,7 +2,7 @@
 
 REST API for **Ice Vault**, a marketplace that lets farmers and fresh-produce traders find, book and manage
 cold storage from verified cold-room operators. Built from the *Group 18 user-flow diagrams* and the
-*Ice Vault product strategy*. Node.js (ESM) · Express · PostgreSQL · JWT.
+*Ice Vault product strategy*. Node.js (ESM) · Express · MongoDBs · JWT.
 
 ## Who uses it
 
@@ -68,10 +68,10 @@ npm install
 cp .env.example .env         # set DATABASE_URL and JWT_SECRET
 createdb coldroom
 npm run setup                # migrations + first admin
-npm run dev                  # http://localhost:4000/api/v1/health
+npm run dev                  # http://localhost:5000/api/v1/health
 npm run test:flow            # (with the API running) walks through every user flow - 52 checks
 ```
-Needs Node 18+ and PostgreSQL 13+. In development, verification codes are printed in the server log and returned
+Needs Node 18+ and MongoDB. In development, verification codes are printed in the server log and returned
 as `devVerificationCode`; in production they are neither logged nor returned (wire up SMS/email in `shared/mailer.js`).
 
 ## Business rules implemented
