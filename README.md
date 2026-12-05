@@ -2,7 +2,7 @@
 
 REST API for **Ice Vault**, a marketplace that lets farmers and fresh-produce traders find, book and manage
 cold storage from verified cold-room operators. Built from the *Group 18 user-flow diagrams* and the
-*Ice Vault product strategy*. Node.js (ESM) · Express · PostgreSQL · JWT.
+*Ice Vault product strategy*. Node.js (ESM) · Express · MongoDB · JWT.
 
 ## Who uses it
 
