@@ -8,21 +8,23 @@ import {
   getPaymentHistory,
 } from "../controllers/payments.controller.js";
 
+import { authenticate } from "../middlewares/auth.middleware.js";
+
 const router = Router();
 
 // Initiate a payment
-router.post("/initiate", initiatePayment);
+router.post("/initiate", authenticate, initiatePayment);
 
 // Verify payment
-router.post("/verify", verifyPayment);
+router.post("/verify", authenticate, verifyPayment);
 
 // Get logged-in user's payments
-router.get("/my-payments", getMyPayments);
+router.get("/my-payments", authenticate, getMyPayments);
 
 // Get payment history
-router.get("/history", getPaymentHistory);
+router.get("/history", authenticate, getPaymentHistory);
 
 // Get payment details
-router.get("/:id", getPaymentById);
+router.get("/:id", authenticate, getPaymentById);
 
 export default router;
