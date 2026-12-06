@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import Payment from "../models/Payment.js";
 import Booking from "../models/Booking.js";
+import Storage from "../models/Storage.js";
 
 const createError = (message, statusCode) => {
   const error = new Error(message);
@@ -9,142 +10,132 @@ const createError = (message, statusCode) => {
   return error;
 };
 
-// INITIATE PAYMENT
-export const initiatePayment = async (userId, data) => {
-  const { bookingId, amount, method } = data;
+// INITIATE PAYMENT RECORD
+export const initiatePayment = async (userId, userRole, data) => {
+  const { bookingId, storageId, method, amount, transactionReference } = data;
 
-  if (!mongoose.isValidObjectId(bookingId)) {
+  if (!mongoose.Types.ObjectId.isValid(bookingId)) {
     throw createError("Invalid booking ID.", 400);
   }
 
-  const validAmount =
-    typeof amount === "number" &&
-    Number.isFinite(amount) &&
-    amount > 0;
-
-  if (!validAmount) {
-    throw createError("Invalid payment amount.", 400);
+  if (
+    typeof amount !== "number" ||
+    !Number.isFinite(amount) ||
+    amount <= 0
+  ) {
+    throw createError("Provide a valid payment amount.", 400);
   }
 
-  if (!method || typeof method !== "string") {
-    throw createError("Provide a valid payment method.", 400);
+  const allowedMethods = ["cash", "bank_transfer", "test_gateway"];
+
+  if (!allowedMethods.includes(method)) {
+    throw createError("Invalid payment method.", 400);
   }
 
-  const booking = await Booking.findOne({
-    _id: bookingId,
-    farmer: userId,
-  });
+  if (!["farmer", "trader", "operator"].includes(userRole)) {
+    throw createError("You are not allowed to create payment records.", 403);
+  }
+
+  const booking = await Booking.findById(bookingId);
 
   if (!booking) {
     throw createError("Booking not found.", 404);
   }
 
-  if (booking.status !== "confirmed") {
-    throw createError(
-      "Only confirmed bookings can be paid for.",
-      400
-    );
+  if (
+    ["farmer", "trader"].includes(userRole) &&
+    booking.farmer.toString() !== userId.toString()
+  ) {
+    throw createError("You can only pay for your own booking.", 403);
   }
 
-  const successfulPayment = await Payment.findOne({
-    booking: bookingId,
-    status: "successful",
-  });
+  let storage = null;
 
-  if (successfulPayment) {
-    throw createError(
-      "This booking has already been paid for.",
-      409
-    );
-  }
+  if (storageId) {
+    if (!mongoose.Types.ObjectId.isValid(storageId)) {
+      throw createError("Invalid storage ID.", 400);
+    }
 
-  const existingPayment = await Payment.findOne({
-    booking: bookingId,
-    status: "pending",
-  });
+    storage = await Storage.findById(storageId);
 
-  if (existingPayment) {
-    throw createError(
-      "A pending payment already exists for this booking.",
-      409
-    );
+    if (!storage || storage.booking.toString() !== bookingId.toString()) {
+      throw createError("Storage record not found for this booking.", 404);
+    }
   }
 
   const payment = await Payment.create({
     booking: bookingId,
-    farmer: userId,
+    storage: storage?._id,
+    farmer: booking.farmer,
+    facility: booking.facility,
     amount,
     method,
+    transactionReference,
     status: "pending",
+    recordedBy: userId,
   });
 
   return {
+    message: "Payment record created successfully.",
     payment,
-    message: "Payment initiated successfully.",
   };
 };
 
-// SIMULATE PAYMENT VERIFICATION
-export const verifyPayment = async (
-  paymentId,
-  userId,
-  outcome
-) => {
-  if (!mongoose.isValidObjectId(paymentId)) {
+// CONFIRM PAYMENT
+export const confirmPayment = async (paymentId, userId, userRole) => {
+  if (!mongoose.Types.ObjectId.isValid(paymentId)) {
     throw createError("Invalid payment ID.", 400);
   }
 
-  if (!["successful", "failed"].includes(outcome)) {
-    throw createError("Invalid payment outcome.", 400);
+  if (!["operator"].includes(userRole)) {
+    throw createError("Only an operator can confirm payments.", 403);
   }
 
-  const payment = await Payment.findOne({
-    _id: paymentId,
-    farmer: userId,
-  });
+  const payment = await Payment.findById(paymentId);
 
   if (!payment) {
     throw createError("Payment not found.", 404);
   }
 
   if (payment.status !== "pending") {
-    throw createError(
-      "This payment has already been processed.",
-      400
-    );
+    throw createError("Only pending payments can be confirmed.", 400);
   }
 
-  // Development-only simulation.
-  // No real financial transaction takes place.
-  payment.status = outcome;
+  payment.status = "confirmed";
+  payment.verifiedBy = userId;
+  payment.paidAt = new Date();
 
   await payment.save();
 
   return {
+    message: "Payment confirmed successfully.",
     payment,
-    message:
-      outcome === "successful"
-        ? "Simulated payment completed successfully."
-        : "Simulated payment failed.",
   };
 };
 
 // GET PAYMENT BY ID
-export const getPaymentById = async (
-  paymentId,
-  userId
-) => {
-  if (!mongoose.isValidObjectId(paymentId)) {
+export const getPaymentById = async (paymentId, userId, userRole) => {
+  if (!mongoose.Types.ObjectId.isValid(paymentId)) {
     throw createError("Invalid payment ID.", 400);
   }
 
-  const payment = await Payment.findOne({
-    _id: paymentId,
-    farmer: userId,
-  }).populate("booking");
+  const payment = await Payment.findById(paymentId)
+    .populate("booking")
+    .populate("storage")
+    .populate("farmer", "name email phone")
+    .populate("facility");
 
   if (!payment) {
     throw createError("Payment not found.", 404);
+  }
+
+  const isOwner = payment.farmer._id.toString() === userId.toString();
+  const isOperator =
+    userRole === "operator" &&
+    payment.facility.operator?.toString() === userId.toString();
+
+  if (!isOwner && !isOperator) {
+    throw createError("You are not allowed to view this payment.", 403);
   }
 
   return payment;
@@ -152,21 +143,23 @@ export const getPaymentById = async (
 
 // GET MY PAYMENTS
 export const getMyPayments = async (userId) => {
-  return Payment.find({
-    farmer: userId,
-  })
+  return await Payment.find({ farmer: userId })
     .populate("booking")
+    .populate("storage")
+    .populate("facility")
     .sort({ createdAt: -1 });
 };
 
-// GET PAYMENT HISTORY
-export const getPaymentHistory = async (userId) => {
-  return Payment.find({
-    farmer: userId,
-    status: {
-      $in: ["successful", "failed"],
-    },
-  })
+// GET FACILITY PAYMENT HISTORY
+export const getFacilityPaymentHistory = async (userId) => {
+  const facilities = await mongoose.model("Facility").find({
+    operator: userId,
+  }).select("_id");
+
+  const facilityIds = facilities.map((facility) => facility._id);
+
+  return await Payment.find({ facility: { $in: facilityIds } })
     .populate("booking")
+    .populate("farmer", "name email")
     .sort({ createdAt: -1 });
 };
