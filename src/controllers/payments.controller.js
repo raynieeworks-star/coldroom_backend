@@ -1,16 +1,17 @@
 import {
   initiatePayment,
-  verifyPayment,
+  confirmPayment,
   getPaymentById,
   getMyPayments,
-  getPaymentHistory,
+  getFacilityPaymentHistory,
 } from "../services/payment.service.js";
 
 // INITIATE PAYMENT
-export const createPayment = async (req, res, next) => {
+export const initiatePayment = async (req, res, next) => {
   try {
     const result = await initiatePayment(
       req.user._id,
+      req.user.role,
       req.body
     );
 
@@ -23,15 +24,13 @@ export const createPayment = async (req, res, next) => {
   }
 };
 
-// VERIFY SIMULATED PAYMENT
-export const processPayment = async (req, res, next) => {
+// CONFIRM PAYMENT
+export const confirmPayment = async (req, res, next) => {
   try {
-    const { outcome } = req.body;
-
-    const result = await verifyPayment(
+    const result = await confirmPayment(
       req.params.paymentId,
       req.user._id,
-      outcome
+      req.user.role
     );
 
     return res.status(200).json({
@@ -48,7 +47,8 @@ export const fetchPaymentById = async (req, res, next) => {
   try {
     const payment = await getPaymentById(
       req.params.paymentId,
-      req.user._id
+      req.user._id,
+      req.user.role
     );
 
     return res.status(200).json({
@@ -67,7 +67,6 @@ export const fetchMyPayments = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      count: payments.length,
       payments,
     });
   } catch (error) {
@@ -75,14 +74,13 @@ export const fetchMyPayments = async (req, res, next) => {
   }
 };
 
-// GET PAYMENT HISTORY
-export const fetchPaymentHistory = async (req, res, next) => {
+// GET FACILITY PAYMENT HISTORY
+export const fetchFacilityPaymentHistory = async (req, res, next) => {
   try {
-    const payments = await getPaymentHistory(req.user._id);
+    const payments = await getFacilityPaymentHistory(req.user._id);
 
     return res.status(200).json({
       success: true,
-      count: payments.length,
       payments,
     });
   } catch (error) {
