@@ -1,26 +1,26 @@
 import { Router } from "express";
 
 import authRoutes from "./auth.routes.js";
-import operatorRoutes from "./operators.routes.js";
-import attendantRoutes from "./attendants.routes.js";
-import facilityRoutes from "./facilities.routes.js";
-import bookingRoutes from "./bookings.routes.js";
+import operatorsRoutes from "./operators.routes.js";
+import attendantsRoutes from "./attendants.routes.js";
+import facilitiesRoutes from "./facilities.routes.js";
+import bookingsRoutes from "./bookings.routes.js";
 import storageRoutes from "./storage.routes.js";
-import paymentRoutes from "./payments.routes.js";
-import notificationRoutes from "./notifications.routes.js";
-import lookupRoutes from "./lookups.routes.js";
+import paymentsRoutes from "./payments.routes.js";
+import notificationsRoutes from "./notifications.routes.js";
+import lookupRoutes from "./lookup.routes.js";
 
 const router = Router();
 
 // Mount application routes
 router.use("/auth", authRoutes);
-router.use("/operators", operatorRoutes);
-router.use("/attendants", attendantRoutes);
-router.use("/facilities", facilityRoutes);
-router.use("/bookings", bookingRoutes);
+router.use("/operators", operatorsRoutes);
+router.use("/attendants", attendantsRoutes);
+router.use("/facilities", facilitiesRoutes);
+router.use("/bookings", bookingsRoutes);
 router.use("/storage", storageRoutes);
-router.use("/payments", paymentRoutes);
-router.use("/notifications", notificationRoutes);
-router.use("/lookups", lookupRoutes);
+router.use("/payments", paymentsRoutes);
+router.use("/notifications", notificationsRoutes);
+router.use("/lookup", lookupRoutes);
 
 export default router;
