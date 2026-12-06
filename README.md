@@ -1,98 +1,107 @@
-# Ice Vault – Cold Room Backend
+# ICE VAULT – Cold Storage Booking API
 
-REST API for **Ice Vault**, a marketplace that lets farmers and fresh-produce traders find, book and manage
-cold storage from verified cold-room operators. Built from the *Group 18 user-flow diagrams* and the
-*Ice Vault product strategy*. Node.js (ESM) · Express · MongoDB · JWT.
+ICE VAULT is a cold storage booking and management platform connecting farmers and fresh-produce traders with cold storage facilities. Users can discover facilities, check availability and pricing, reserve storage space, and track produce while it is stored.
+This repository contains the backend API, authentication, business logic and database operations.
 
-## Who uses it
+# Key Features
 
-| Role | Signs up | Main jobs |
-|---|---|---|
-| **farmer** (Farmer / Fresh Produce Trader) | Self-register + verification code | Search facilities, book, pay, track storage, extend, check out, rate, wallet |
-| **operator** (Cold Room Operator) | Self-register with facility details, then **platform verification** | Manage facility, pricing, accepted produce, attendants, bookings, occupancy, transactions & revenue |
-| **attendant** (Cold Room Attendant) | Register **through an operator's invitation code**, then **operator approval** | Check produce in (count & verify), resolve quantity discrepancies, check produce out |
-| **admin** (Platform) | Seeded | Verify facilities, manage users, see KPIs & revenue |
+- User registration, email OTP verification and JWT authentication.
+- Role-based access for farmers, traders, operators and attendants.
+- Cold storage facility management and discovery.
+- Booking and storage management, including check-in and checkout.
+- Storage fee calculation and payment records.
+- Email communication and notifications.
 
-## How the flow diagrams map to the code
+# Technology Stack
 
-| Diagram step | Endpoint(s) |
-|---|---|
-| Register → Verify Account (all roles) | `POST /auth/register/{farmer\|operator\|attendant}` → `POST /auth/verify` → `POST /auth/login` |
-| Existing account? Sign in | `POST /auth/login` (returns `NOT_VERIFIED` / `PENDING_APPROVAL` where the flow says so) |
-| Find cold room (location, produce, quantity, dates) | `GET /farmer/facilities/search` → `{ available[], unavailable[] }` with reasons |
-| View facility details & pricing | `GET /farmer/facilities/:id` |
-| Review booking summary | `POST /farmer/bookings/summary` |
-| Proceed to payment / retry on failure | `POST /farmer/bookings` (holds space) → `POST /farmer/bookings/:id/pay` (402 on failure, retry freely) |
-| Generate unique booking reference | returned as `reference` (e.g. `IV-7K3M9QXA`) |
-| View booking in My Storage / track produce | `GET /farmer/bookings`, `GET /farmer/storage` |
-| Attendant: enter/scan reference, booking valid? | `POST /attendant/bookings/verify` (404 `INVALID_BOOKING_CODE`) |
-| Count produce, quantity matches? | `POST /attendant/check-in` → CHECKED IN, or **202 + discrepancy** (check-in stays pending) |
-| Customer cross-checks quantity | `POST /farmer/discrepancies/:id/respond` `{accept, comment}` |
-| Record agreed quantity & resolution | `POST /attendant/discrepancies/:id/resolve` → CHECKED IN |
-| Extend storage (capacity check, payment) | `GET /farmer/bookings/:id/extension-quote` → `POST /farmer/bookings/:id/extend` |
-| Request check-out / settle outstanding fees | `POST /farmer/bookings/:id/checkout-request` → `POST /farmer/bookings/:id/settle-fees` |
-| Verify produce & fees, confirm release | `POST /attendant/check-out` → CHECKED OUT |
-| Rate facility | `POST /farmer/bookings/:id/rating` |
-| Operator: facility verification (approve / reject + resubmit) | `PATCH /admin/facilities/:id/verification`, then `PUT /operator/facility` resubmits |
-| Operator: capacity, pricing, accepted produce, availability | `PUT /operator/facility`, `PUT /operator/facility/produce`, `PATCH /operator/facility/availability` |
-| Operator: invite or add attendant, approve | `POST /operator/attendants/invitations`, `POST /operator/attendants`, `PATCH /operator/attendants/:id` |
-| Operator: monitor bookings & occupancy | `GET /operator/bookings`, `GET /operator/occupancy` |
-| Operator: transactions, refunds, revenue | `GET /operator/transactions`, `GET /operator/reports/revenue` |
-| Wallet (non-withdrawable refunds) | `GET /farmer/wallet`; pay with `"method":"wallet"` |
-| Notifications, reminders | `GET /notifications`, `scripts/housekeeping.js` |
+- Node.js and Express.js
+- MongoDB and Mongoose
+- JavaScript (ES Modules)
+- JSON Web Token (JWT) and bcryptjs
+- Nodemailer
+- Joi, CORS, express-rate-limit, Morgan and Multer
 
-## Project structure
+# Quick Start/Prerequisites
 
-```
-migrations/      001_lookups · 002_users · 003_facilities · 004_bookings · 005_payments_wallet · 006_engagement
-scripts/         migrate.js · seed.js · housekeeping.js · e2e-test.js
-src/
-  config/        env.js (validated env) · db.js (pg pool, transactions)
-  middleware/    auth.js (authenticate/authorize) · facility.js · validate.js · error.js
-  utils/         AppError · asyncHandler · jwt · pagination · dates · money · reference
-  shared/        Logic used by several roles:
-                 bookings.service.js  (booking lifecycle, check-in/out, discrepancies, extension)
-                 availability.service.js · payments.service.js · notifications.service.js
-                 reports.service.js · users.service.js · mailer.js
-  modules/       ONE FOLDER PER USER TYPE  (routes · controller · schemas)
-    auth/  lookups/  notifications/
-    farmer/  attendant/  operator/  admin/
-  routes/index.js · app.js · server.js
-```
-
-## Quick start
-
+- Install Node.js and Git. You also need access to the project's MongoDB database.
+1. Clone the repository
+`git clone <https://github.com/raynieeworks-star/coldroom_backend.git>`
+2. Navigate into the project
+`cd ice-vault-backend`
+3. Install dependencies
+`npm install`
+4. Configure environment variables 
+- Create a `.env` file in the project root. Use `.env.example` as a guide.
 ```bash
-git clone <repo-url> && cd coldroom-backend
-npm install
-cp .env.example .env         # set DATABASE_URL and JWT_SECRET
-createdb coldroom
-npm run setup                # migrations + first admin
-npm run dev                  # http://localhost:5000/api/v1/health
-npm run test:flow            # (with the API running) walks through every user flow - 52 checks
+PORT=5000
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+JWT_EXPIRES_IN=7d
+CLIENT_URL=`http://localhost:3000`
+
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USER=your_email_address
+EMAIL_PASS=your_email_app_password
+EMAIL_FROM=ICE VAULT <your_email_address>
 ```
-Needs Node 18+ and MongoDB. In development, verification codes are printed in the server log and returned
-as `devVerificationCode`; in production they are neither logged nor returned (wire up SMS/email in `shared/mailer.js`).
+Replace the placeholders with your development credentials. Never commit `.env` or share its secrets.
+5. Run the development server
+`npm run dev`
+If port 5000 is configured, the API will be available at `http://localhost:5000.`
 
-## Business rules implemented
+# Project Structure
+```bash
+src/
+├── config/       # Application and database configuration
+├── controllers/ # Handle HTTP requests and responses
+├── middleware/  # Authentication, authorization and validation
+├── models/      # Mongoose database models
+├── routes/      # API endpoint definitions
+├── services/    # Application business logic
+└── server.js    # Server entry point
+```
 
-- **Capacity** is checked per day across the whole stay (peak usage), so two non-overlapping bookings can share space. Dates are `YYYY-MM-DD`; the **end date is the check-out day** (not charged).
-- **Price** = kg (quantity x unit factor) x days x the facility's per-kg-per-day rate (a per-produce rate overrides the base). The rate is locked at booking time.
-- **Payment hold:** an unpaid booking holds space for `BOOKING_HOLD_MINUTES`; `housekeeping.js` marks lapsed holds `expired`.
-- **Discrepancy:** counted vs booked kg beyond `QUANTITY_TOLERANCE_PCT` creates a discrepancy; the customer must acknowledge, then the attendant records the agreed quantity. *More* than booked: capacity must exist and the extra fee is due at check-out. *Less*: the difference is refunded to the wallet.
-- **Cancellation:** before the start date, full refund to wallet; after it, not allowed (contact the facility).
-- **Overstay:** staying past the end date adds fees per kg per day; the attendant cannot release produce until all fees are settled (`402 OUTSTANDING_FEES`).
-- **Wallet** is credit-only for refunds/adjustments and spendable on platform services; there is no withdrawal endpoint.
-- **Commission:** `PLATFORM_COMMISSION_PCT` is snapshotted on every booking; revenue reports split gross, refunds, commission and operator earnings.
+# API Modules
 
-## Assumptions to confirm (the flows are marked "preliminary")
+| Module | Base route | Purpose
+|---|---|---|
+| Authentication | `/api/auth` | Registration, OTP verification and login |
+| Facilities | `/api/facilities` | Facility information and discovery |
+| Bookings | `/api/bookings` | Storage reservations |
+| Storage | `/api/storage` | Produce check-in, records and checkout |
+| Payments | `/api/payments` | Payment records and history |
+| Notifications | `/api/notifications` | User notifications |
+Protected endpoints require authentication, and access is controlled by user roles.
 
-1. One facility per operator (MVP).
-2. The refund policy and overstay rule above are proposals.
-3. Facility verification is done by a platform **admin** role (not drawn in the flows).
-4. Payments run in `mock` mode until a gateway (Paystack/Flutterwave) is wired into `shared/payments.service.js`. Real gateways are asynchronous (redirect + webhook), so add a webhook route when you do.
-5. Temperature monitoring is a roadmap item in the product strategy and is not included.
+# Main Workflow
 
-## Git workflow
+- A user registers, verifies their email with an OTP and logs in.
+- A farmer or trader finds a facility and requests storage for a produce type, quantity and date range.
+- An operator reviews the booking.
+- An attendant records produce check-in and condition.
+- The user tracks stored produce and requests checkout.
+- An attendant confirms checkout, and the final fee and payment are recorded.
 
-See [docs/GIT_GUIDE.md](docs/GIT_GUIDE.md).
+# Development Workflow
+
+- Create a feature branch from the team's development branch:
+```bash
+git checkout develop
+git pull origin develop
+git checkout -b feature/your-feature
+```
+- After making and testing changes:
+```bash
+git add .
+git commit -m "Describe your changes"
+git push origin feature/your-feature
+```
+- Submit a pull request for review. Do not commit `.env`, credentials or temporary test files.
+
+# Testing
+
+Use Postman or another API client to test endpoints, including successful requests, invalid inputs, authentication, role permissions and error responses.
+
+# Current Scope
+The current implementation focuses on four roles: Farmer, Trader, Operator and Attendant. Account verification uses email OTP. Payment methods planned for the current scope include cash, bank transfer and simulated test-mode payments; a paid gateway is not required.
