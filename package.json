@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
+    "build":"node src/scripts/build.js",
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
     "setup": "npm run migrate && npm run seed",
@@ -26,7 +26,7 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.13.2",
+    "mongoose": "^9.12.2",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.3",
