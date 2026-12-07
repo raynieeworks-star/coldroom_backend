@@ -1,35 +1,43 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import routes from './routes/index.js';
-import { appLimiter } from './middleware/rateLimit.js';
-import { notFound, errorHandler } from './middleware/errors.js';
+import express from "express";
+import cors from "cors";
+import morgan from "morgan";
 
-export function createApp() {
-    const app = express();
+// Import route files
+import authRoutes from "./routes/auth.routes.js";
+import facilitiesRoutes from "./routes/facilities.routes.js";
+import bookingsRoutes from "./routes/bookings.routes.js";
+import storageRoutes from "./routes/storage.routes.js";
+import paymentsRoutes from "./routes/payments.routes.js";
+import notificationsRoutes from "./routes/notifications.routes.js";
+import operatorsRoutes from "./routes/operators.routes.js";
+import attendantsRoutes from "./routes/attendants.routes.js";
+import lookupRoutes from "./routes/lookup.routes.js";
 
-    app.disable('x-powered-by');
-    app.use(helmet());
-    app.use(cors());
-    app.use('/api', appLimiter);
-    app.use(express.json({ limit: '1mb' }));
-    app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+const app = express();
 
-    app.get('/', (req, res) => {
-        return res.status(200).json({
-            success: true,
-            message: 'Coldroom backend API is running',
-        });
-    });
-    app.get('/api/health', (req, res) => {
-        return res.status(200).json({
-            success: true,
-            data: { status: 'ok' },
-        });
-    });
-    app.use('/api', routes);
-    app.use(notFound);
-    app.use(errorHandler);
+// GLOBAL MIDDLEWARE
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(morgan("dev"));
 
-    return app;
-}
+// HEALTH CHECK
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "ICE VAULT API is running.",
+  });
+});
+
+// API ROUTES
+app.use("/api/auth", authRoutes);
+app.use("/api/facilities", facilitiesRoutes);
+app.use("/api/bookings", bookingsRoutes);
+app.use("/api/storage", storageRoutes);
+app.use("/api/payments", paymentsRoutes);
+app.use("/api/notifications", notificationsRoutes);
+app.use("/api/operators", operatorsRoutes);
+app.use("/api/attendants", attendantsRoutes);
+app.use("/api/lookup", lookupRoutes);
+// Export application
+export default app;
