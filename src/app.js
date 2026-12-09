@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import morgan from "morgan";
+import { notFound, errorHandler } from "./middleware/errors.js";
 
 // Import route files
 import authRoutes from "./routes/auth.routes.js";
@@ -39,5 +40,7 @@ app.use("/api/notifications", notificationsRoutes);
 app.use("/api/operators", operatorsRoutes);
 app.use("/api/attendants", attendantsRoutes);
 app.use("/api/lookup", lookupRoutes);
+app.use(notFound);
+app.use(errorHandler);
 // Export application
 export default app;
