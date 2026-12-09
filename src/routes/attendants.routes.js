@@ -1,5 +1,7 @@
 import { Router } from "express";
 
+import { authenticate, authorize } from "../middleware/auth.js";
+
 import {
   getAttendantProfile,
   updateAttendantProfile,
@@ -8,7 +10,10 @@ import {
   checkoutProduce,
 } from "../controllers/attendants.controller.js";
 
+
 const router = Router();
+
+router.use(authenticate, authorize("attendant"));
 
 // Attendant profile
 router.get("/profile", getAttendantProfile);

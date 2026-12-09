@@ -67,6 +67,12 @@ const bookingSchema = new mongoose.Schema(
                 message: 'endDate must be after startDate',
             },
         },
+        
+         approvalStatus: { 
+            type: String,
+            enum: ['pending', 'confirmed', 'rejected'],
+            default: 'pending',  
+        },
 
         requestedUntil: Date,
 
@@ -80,6 +86,12 @@ const bookingSchema = new mongoose.Schema(
             default: 'pending_payment',
         },
 
+        bookingStatus: {
+            type: String,
+            enum: ['pending_payment', 'checked_in', 'checkout_requested', 'checked_out', 'cancelled', 'expired'],
+            default: 'pending_payment',
+        },
+       
         paymentStatus: {
             type: String,
             enum: ['pending', 'paid', 'refunded', 'failed'],

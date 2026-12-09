@@ -139,7 +139,7 @@ export const searchFacilities = async (req, res, next) => {
 export const getFacilityAvailability = async (req, res, next) => {
   try {
     const facility = await Facility.findById(req.params.id)
-      .select("name totalCapacity occupiedCapacity");
+      .select("name capacityKg");
 
     if (!facility) {
       return res.status(404).json({
@@ -148,15 +148,12 @@ export const getFacilityAvailability = async (req, res, next) => {
       });
     }
 
-    const availableCapacity =
-      facility.totalCapacity - facility.occupiedCapacity;
-
     res.status(200).json({
       success: true,
       data: {
-        totalCapacity: facility.totalCapacity,
-        occupiedCapacity: facility.occupiedCapacity,
-        availableCapacity,
+        totalCapacity: facility.capacityKg,
+              occupiedCapacity: 0,
+        availableCapacity: facility.capacityKg,
       },
     });
   } catch (error) {

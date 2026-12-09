@@ -8,21 +8,23 @@ import {
   updateBookingStatus,
 } from "../controllers/bookings.controller.js";
 
+import { authenticate } from "../middleware/auth.js";
+
 const router = Router();
 
 // Create a booking
-router.post("/", createBooking);
+router.post("/", authenticate, createBooking);
 
 // Get all bookings belonging to the logged-in user
-router.get("/my-bookings", getMyBookings);
+router.get("/my-bookings", authenticate, getMyBookings);
 
 // Get booking details
-router.get("/:id", getBookingById);
+router.get("/:id", authenticate, getBookingById);
 
 // Cancel a booking
-router.patch("/:id/cancel", cancelBooking);
+router.patch("/:id/cancel", authenticate, cancelBooking);
 
 // Update booking status
-router.patch("/:id/status", updateBookingStatus);
+router.patch("/:id/status", authenticate, updateBookingStatus);
 
 export default router;

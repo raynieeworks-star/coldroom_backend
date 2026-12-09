@@ -3,6 +3,13 @@ import mongoose from 'mongoose';
 
 const facilitySchema = new mongoose.Schema(
     {
+        operator: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            required: true,
+            unique: true, 
+        },
+        
         //one facility per operator(remove'unique' if an operator can own several)
         name:{
             type: String,

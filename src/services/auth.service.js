@@ -17,8 +17,8 @@ const sanitizeUser = (user) => {
   const userData = user.toObject();
 
   delete userData.password;
-  delete userData.verificationCode;
-  delete userData.verificationCodeExpires;
+  delete userData.verificationCodeHash;
+  delete userData.verificationCodeExpiresAt;
 
   return userData;
 };
@@ -58,6 +58,7 @@ export const registerUser = async ({
   phone,
   password,
   role,
+  region,
 }) => {
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedPhone = phone.trim();
@@ -87,19 +88,20 @@ export const registerUser = async ({
     );
   }
 
-  const hashedPassword = await bcrypt.hash(password, 12);
+  // const hashedPassword = await bcrypt.hash(password, 12);
   const otp = generateOtp();
 
   const user = await User.create({
     name,
     email: normalizedEmail,
     phone: normalizedPhone,
-    password: hashedPassword,
+    password: password,
     role,
+    region,
     status: "pending",
     isVerified: false,
-    verificationCode: hashOtp(otp),
-    verificationCodeExpires: new Date(Date.now() + 10 * 60 * 1000),
+    verificationCodeHash: hashOtp(otp),
+    verificationCodeExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
   });
 
   try {
@@ -109,6 +111,7 @@ export const registerUser = async ({
       otp,
     });
   } catch (error) {
+    console.error("Error sending OTP email:", error);
     await User.findByIdAndDelete(user._id);
     throw error;
   }
@@ -125,7 +128,7 @@ export const verifyUserOtp = async ({ email, otp }) => {
 
   const user = await User.findOne({
     email: normalizedEmail,
-  }).select("+verificationCode +verificationCodeExpires");
+  }).select("+verificationCodeHash +verificationCodeExpiresAt");
 
   if (!user) {
     throw createError("User not found.", 404);
@@ -135,26 +138,85 @@ export const verifyUserOtp = async ({ email, otp }) => {
     throw createError("Account is already verified.", 400);
   }
 
-  if (
-    !user.verificationCodeExpires ||
-    user.verificationCodeExpires < new Date()
-  ) {
+  if (!user.verificationCodeExpiresAt) {
+    throw createError("OTP expiry date is missing. Request a new OTP.", 400);
+  }
+
+const remainingMs = user.verificationCodeExpiresAt.getTime() - Date.now();
+
+console.log("Remaining milliseconds:", remainingMs);
+console.log("Remaining seconds:", remainingMs / 1000);
+console.log("Remaining minutes:", remainingMs / 60000);
+
+  if ( user.verificationCodeExpiresAt < new Date()) {
     throw createError("OTP has expired. Request a new one.", 400);
   }
 
-  if (hashOtp(otp) !== user.verificationCode) {
+  if (hashOtp(otp) !== user.verificationCodeHash) {
     throw createError("Incorrect OTP.", 400);
   }
 
   user.isVerified = true;
   user.status = "verified";
-  user.verificationCode = undefined;
-  user.verificationCodeExpires = undefined;
+  user.verificationCodeHash = undefined;
+  user.verificationCodeExpiresAt = undefined;
 
   await user.save();
 
   return {
     user: sanitizeUser(user),
+  };
+};
+
+// RESEND OTP
+export const resendUserOtp = async ({ email }) => {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await User.findOne({
+    email: normalizedEmail,
+  }).select("+verificationCodeHash +verificationCodeExpiresAt");
+
+  if (!user) {
+    throw createError("User not found.", 404);
+  }
+
+  if (user.isVerified) {
+    throw createError("Account is already verified.", 400);
+  }
+
+  // Generate a fresh OTP
+  const otp = generateOtp();
+
+  // Preserve the previous OTP in case email delivery fails
+  const previousCode = user.verificationCodeHash;
+  const previousExpiry = user.verificationCodeExpiresAt;
+
+  user.verificationCodeHash = hashOtp(otp);
+  user.verificationCodeExpiresAt = new Date(
+    Date.now() + 10 * 60 * 1000
+  );
+
+  await user.save();
+
+  try {
+    await sendOtpEmail({
+      email: user.email,
+      name: user.name,
+      otp,
+    });
+  } catch (error) {
+    // Restore previous OTP information if email delivery fails
+    user.verificationCodeHash = previousCode;
+    user.verificationCodeExpiresAt = previousExpiry;
+
+    await user.save();
+
+    console.error("Error resending OTP:", error);
+    throw error;
+  }
+
+  return {
+    message: "A new OTP has been sent to your email address.",
   };
 };
 

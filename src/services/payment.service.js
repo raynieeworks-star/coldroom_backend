@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 
 import Payment from "../models/Payment.js";
 import Booking from "../models/Booking.js";
-import Storage from "../models/Storage.js";
 
 const createError = (message, statusCode) => {
   const error = new Error(message);
@@ -10,9 +9,9 @@ const createError = (message, statusCode) => {
   return error;
 };
 
-// INITIATE PAYMENT RECORD
+// INITIATE PAYMENT
 export const initiatePayment = async (userId, userRole, data) => {
-  const { bookingId, storageId, method, amount, transactionReference } = data;
+  const { bookingId, method, amount, transactionReference } = data;
 
   if (!mongoose.Types.ObjectId.isValid(bookingId)) {
     throw createError("Invalid booking ID.", 400);
@@ -20,13 +19,13 @@ export const initiatePayment = async (userId, userRole, data) => {
 
   if (
     typeof amount !== "number" ||
-    !Number.isFinite(amount) ||
+    !Number.isInteger(amount) ||
     amount <= 0
   ) {
-    throw createError("Provide a valid payment amount.", 400);
+    throw createError("Provide a valid payment amount in kobo.", 400);
   }
 
-  const allowedMethods = ["cash", "bank_transfer", "test_gateway"];
+  const allowedMethods = ["card", "mobile_money", "bank_transfer"];
 
   if (!allowedMethods.includes(method)) {
     throw createError("Invalid payment method.", 400);
@@ -49,30 +48,17 @@ export const initiatePayment = async (userId, userRole, data) => {
     throw createError("You can only pay for your own booking.", 403);
   }
 
-  let storage = null;
-
-  if (storageId) {
-    if (!mongoose.Types.ObjectId.isValid(storageId)) {
-      throw createError("Invalid storage ID.", 400);
-    }
-
-    storage = await Storage.findById(storageId);
-
-    if (!storage || storage.booking.toString() !== bookingId.toString()) {
-      throw createError("Storage record not found for this booking.", 404);
-    }
+  if (amount > booking.outstandingFees) {
+    throw createError("Payment exceeds the outstanding booking balance.", 400);
   }
 
   const payment = await Payment.create({
-    booking: bookingId,
-    storage: storage?._id,
+    booking: booking._id,
     farmer: booking.farmer,
-    facility: booking.facility,
     amount,
     method,
     transactionReference,
     status: "pending",
-    recordedBy: userId,
   });
 
   return {
@@ -87,7 +73,7 @@ export const confirmPayment = async (paymentId, userId, userRole) => {
     throw createError("Invalid payment ID.", 400);
   }
 
-  if (!["operator"].includes(userRole)) {
+  if (userRole !== "operator") {
     throw createError("Only an operator can confirm payments.", 403);
   }
 
@@ -101,15 +87,41 @@ export const confirmPayment = async (paymentId, userId, userRole) => {
     throw createError("Only pending payments can be confirmed.", 400);
   }
 
-  payment.status = "confirmed";
-  payment.verifiedBy = userId;
+  const booking = await Booking.findById(payment.booking)
+    .populate("facility");
+
+  if (!booking) {
+    throw createError("Associated booking not found.", 404);
+  }
+
+  if (booking.facility.operator.toString() !== userId.toString()) {
+    throw createError(
+      "Only the facility operator can confirm this payment.",
+      403
+    );
+  }
+
+  if (payment.amount > booking.outstandingFees) {
+    throw createError("Payment exceeds the outstanding booking balance.", 400);
+  }
+
+  booking.outstandingFees -= payment.amount;
+
+  if (booking.outstandingFees === 0) {
+    booking.paymentStatus = "paid";
+  }
+
+  payment.status = "successful";
   payment.paidAt = new Date();
 
+  await booking.save();
   await payment.save();
 
   return {
     message: "Payment confirmed successfully.",
     payment,
+    outstandingFees: booking.outstandingFees,
+    paymentStatus: booking.paymentStatus,
   };
 };
 
@@ -121,18 +133,21 @@ export const getPaymentById = async (paymentId, userId, userRole) => {
 
   const payment = await Payment.findById(paymentId)
     .populate("booking")
-    .populate("storage")
-    .populate("farmer", "name email phone")
-    .populate("facility");
+    .populate("farmer", "name email phone");
 
   if (!payment) {
     throw createError("Payment not found.", 404);
   }
 
-  const isOwner = payment.farmer._id.toString() === userId.toString();
+  const booking = await Booking.findById(payment.booking._id)
+    .populate("facility");
+
+  const isOwner =
+    payment.farmer._id.toString() === userId.toString();
+
   const isOperator =
     userRole === "operator" &&
-    payment.facility.operator?.toString() === userId.toString();
+    booking.facility.operator.toString() === userId.toString();
 
   if (!isOwner && !isOperator) {
     throw createError("You are not allowed to view this payment.", 403);
@@ -143,22 +158,30 @@ export const getPaymentById = async (paymentId, userId, userRole) => {
 
 // GET MY PAYMENTS
 export const getMyPayments = async (userId) => {
-  return await Payment.find({ farmer: userId })
+  return Payment.find({ farmer: userId })
     .populate("booking")
-    .populate("storage")
-    .populate("facility")
     .sort({ createdAt: -1 });
 };
 
 // GET FACILITY PAYMENT HISTORY
 export const getFacilityPaymentHistory = async (userId) => {
-  const facilities = await mongoose.model("Facility").find({
+  const Facility = mongoose.model("Facility");
+
+  const facilities = await Facility.find({
     operator: userId,
   }).select("_id");
 
   const facilityIds = facilities.map((facility) => facility._id);
 
-  return await Payment.find({ facility: { $in: facilityIds } })
+  const bookings = await Booking.find({
+    facility: { $in: facilityIds },
+  }).select("_id");
+
+  const bookingIds = bookings.map((booking) => booking._id);
+
+  return Payment.find({
+    booking: { $in: bookingIds },
+  })
     .populate("booking")
     .populate("farmer", "name email")
     .sort({ createdAt: -1 });

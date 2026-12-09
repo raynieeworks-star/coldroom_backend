@@ -1,4 +1,6 @@
+import dotenv from "dotenv/config";
 import nodemailer from "nodemailer";
+
 
 // Create email transporter
 const transporter = nodemailer.createTransport({
@@ -10,6 +12,9 @@ const transporter = nodemailer.createTransport({
     pass: process.env.EMAIL_PASS,
   },
 });
+
+transporter.verify().then(() => console.log("SMTP server ready")).catch((error) => 
+  console.error("SMTP ERRORR:", error));
 
 // Send an email
 export const sendEmail = async ({ to, subject, text, html }) => {
@@ -24,6 +29,7 @@ export const sendEmail = async ({ to, subject, text, html }) => {
 
     return result;
   } catch (error) {
+    console.error("ORIGINAL EMAIL ERROR:", error);
     throw new Error(`Email delivery failed: ${error.message}`);
   }
 };

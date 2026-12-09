@@ -18,7 +18,7 @@ export function authenticate(req, res, next) {
 
     let decoded;
     try {
-        decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+        decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     } catch (error) {
         if (
             error instanceof jwt.JsonWebTokenError ||
@@ -43,6 +43,28 @@ export function authenticate(req, res, next) {
         });
     }
 
-    req.user = decoded;
+    req.user = { ...decoded, id: decoded.id, role: decoded.role };
     return next();
+}
+// Restricts access to users with permitted roles.
+export function authorize(...allowedRoles) {
+    return (req, res, next) => {
+        if (!req.user || !req.user.role) {
+            return res.status(403).json({
+                success: false,
+                message: 'Access denied. User role not found.',
+                code: 'FORBIDDEN',
+            });
+        }
+
+        if (!allowedRoles.includes(req.user.role)) {
+            return res.status(403).json({
+                success: false,
+                message: 'You do not have permission to access this resource.',
+                code: 'FORBIDDEN',
+            });
+        }
+
+        return next();
+    };
 }

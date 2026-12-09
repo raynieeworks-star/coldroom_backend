@@ -162,6 +162,15 @@ export const updateBookingStatus = async (
     throw createError("Invalid booking status.", 400);
   }
 
+  const bookingId = req.params.id.trim();
+
+  if (!/^[0-9a-fA-F]{24}$/.test(bookingId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid booking ID.",
+    });
+  }
+  
   const booking = await Booking.findById(bookingId)
     .populate("facility");
 

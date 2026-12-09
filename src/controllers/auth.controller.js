@@ -1,6 +1,7 @@
 import {
   registerUser,
   verifyUserOtp,
+  resendUserOtp,
   loginUser,
 } from "../services/auth.service.js";
 
@@ -27,6 +28,21 @@ export const verifyOtp = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Account verified successfully.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Resend OTP
+export const resendOtp = async (req, res, next) => {
+  try {
+    const result = await resendUserOtp(req.body);
+
+    res.status(200).json({
+      success: true,
+      message: "A new OTP has been sent to your email address.",
       data: result,
     });
   } catch (error) {

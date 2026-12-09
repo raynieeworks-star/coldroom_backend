@@ -63,7 +63,28 @@ const storageSchema = new mongoose.Schema(
                 ref: 'User',
             },
         },
+    
+        extensionRequest: {
+            newEndDate: {
+                type: Date,
+            },
+            status: {
+                type: String,
+                enum: ['pending', 'approved', 'rejected'],
+                default: 'pending',
+            },
+            requestedAt: {
+                type: Date,
+            },
+            reviewedAt: {
+                type: Date,
+            },
+            reviewedBy: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+            }
     },
+},
     { timestamps: true }
 );
 

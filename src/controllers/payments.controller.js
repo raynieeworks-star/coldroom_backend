@@ -1,16 +1,16 @@
 import {
-  initiatePayment,
-  confirmPayment,
-  getPaymentById,
-  getMyPayments,
-  getFacilityPaymentHistory,
+  initiatePayment as initiatePaymentService,
+  confirmPayment as confirmPaymentService,
+  getPaymentById as findPaymentById,
+  getMyPayments as fetchMyPayments,
+  getFacilityPaymentHistory as fetchFacilityPaymentHistory,
 } from "../services/payment.service.js";
 
 // INITIATE PAYMENT
 export const initiatePayment = async (req, res, next) => {
   try {
-    const result = await initiatePayment(
-      req.user._id,
+    const result = await initiatePaymentService(
+      req.user.id,
       req.user.role,
       req.body
     );
@@ -27,9 +27,9 @@ export const initiatePayment = async (req, res, next) => {
 // CONFIRM PAYMENT
 export const confirmPayment = async (req, res, next) => {
   try {
-    const result = await confirmPayment(
+    const result = await confirmPaymentService(
       req.params.paymentId,
-      req.user._id,
+      req.user.id,
       req.user.role
     );
 
@@ -43,11 +43,11 @@ export const confirmPayment = async (req, res, next) => {
 };
 
 // GET PAYMENT BY ID
-export const fetchPaymentById = async (req, res, next) => {
+export const getPaymentById = async (req, res, next) => {
   try {
-    const payment = await getPaymentById(
+    const payment = await findPaymentById(
       req.params.paymentId,
-      req.user._id,
+      req.user.id,
       req.user.role
     );
 
@@ -61,9 +61,9 @@ export const fetchPaymentById = async (req, res, next) => {
 };
 
 // GET MY PAYMENTS
-export const fetchMyPayments = async (req, res, next) => {
+export const getMyPayments = async (req, res, next) => {
   try {
-    const payments = await getMyPayments(req.user._id);
+    const payments = await fetchMyPayments(req.user.id);
 
     return res.status(200).json({
       success: true,
@@ -75,9 +75,9 @@ export const fetchMyPayments = async (req, res, next) => {
 };
 
 // GET FACILITY PAYMENT HISTORY
-export const fetchFacilityPaymentHistory = async (req, res, next) => {
+export const getFacilityPaymentHistory = async (req, res, next) => {
   try {
-    const payments = await getFacilityPaymentHistory(req.user._id);
+    const payments = await fetchFacilityPaymentHistory(req.user.id);
 
     return res.status(200).json({
       success: true,
