@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
-import User from "../models/User.js";
-import Booking from "../models/Booking.js";
+import User from "../models/user.js";
+import Booking from "../models/booking.js";
 import Storage from "../models/storage.js"; 
 
 // Get attendant profile

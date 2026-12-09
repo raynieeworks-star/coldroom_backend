@@ -1,4 +1,4 @@
-import User from "../models/User.js";
+import User from "../models/user.js";
 
 // Get operator profile
 export const getOperatorProfile = async (req, res, next) => {

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import Booking from "../models/Booking.js";
-import Facility from "../models/Facility.js";
+import Booking from "../models/booking.js";
+import Facility from "../models/facility.js";
 
 // Create a booking
 export const createBooking = async (req, res, next) => {
@@ -225,7 +225,7 @@ export const updateBookingStatus = async (req, res, next) => {
         message: "Invalid booking status.",
       });
     }
-    
+
     const bookingId = req.params.id.trim();
 
     if (!/^[0-9a-fA-F]{24}$/.test(bookingId)) {

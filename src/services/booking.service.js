@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
-import Booking from "../models/Booking.js";
-import Facility from "../models/Facility.js";
+import Booking from "../models/booking.js";
+import Facility from "../models/facility.js";
 
 const createError = (message, statusCode) => {
   const error = new Error(message);
@@ -170,7 +170,7 @@ export const updateBookingStatus = async (
       message: "Invalid booking ID.",
     });
   }
-  
+
   const booking = await Booking.findById(bookingId)
     .populate("facility");
 

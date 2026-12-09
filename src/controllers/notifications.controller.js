@@ -1,4 +1,4 @@
-import Notification from "../models/Notification.js";
+import Notification from "../models/notification.js";
 
 // Get all notifications belonging to the logged-in user
 export const getMyNotifications = async (req, res, next) => {

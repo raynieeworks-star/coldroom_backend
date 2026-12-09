@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-import Booking from "../models/Booking.js";
+import Booking from "../models/booking.js";
 import Storage from "../models/storage.js";
 
 const createError = (message, statusCode) => {

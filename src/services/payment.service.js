@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
-import Payment from "../models/Payment.js";
-import Booking from "../models/Booking.js";
+import Payment from "../models/payment.js";
+import Booking from "../models/booking.js";
 
 const createError = (message, statusCode) => {
   const error = new Error(message);

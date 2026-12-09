@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-import User from "../models/User.js";
+import User from "../models/user.js";
 import { sendOtpEmail } from "./email.service.js";
 
 // Reusable error helper

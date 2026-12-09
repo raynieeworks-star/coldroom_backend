@@ -1,4 +1,4 @@
-import Facility from "../models/Facility.js";
+import Facility from "../models/facility.js";
 
 // Create a facility
 export const createFacility = async (req, res, next) => {
