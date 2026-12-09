@@ -1,7 +1,13 @@
 # ICE VAULT – Cold Storage Booking API
 
+<<<<<<< HEAD
+REST API for **Ice Vault**, a marketplace that lets farmers and fresh-produce traders find, book and manage
+cold storage from verified cold-room operators. Built from the *Group 18 user-flow diagrams* and the
+*Ice Vault product strategy*. Node.js (ESM) · Express · MongoDB · JWT.
+=======
 ICE VAULT is a cold storage booking and management platform connecting farmers and fresh-produce traders with cold storage facilities. Users can discover facilities, check availability and pricing, reserve storage space, and track produce while it is stored.
 This repository contains the backend API, authentication, business logic and database operations.
+>>>>>>> origin/develop
 
 # Key Features
 
