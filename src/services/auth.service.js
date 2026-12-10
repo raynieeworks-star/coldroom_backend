@@ -91,6 +91,8 @@ export const registerUser = async ({
   // const hashedPassword = await bcrypt.hash(password, 12);
   const otp = generateOtp();
 
+  console.log("REGISTRATION:About to create user");
+
   const user = await User.create({
     name,
     email: normalizedEmail,
@@ -104,6 +106,9 @@ export const registerUser = async ({
     verificationCodeExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
   });
 
+  console.log("REGISTRATION:User created successfully");
+
+  console.log("REGISTRATION:About to send OTP email");
   try {
     await sendOtpEmail({
       email: user.email,
@@ -111,7 +116,7 @@ export const registerUser = async ({
       otp,
     });
   } catch (error) {
-    console.error("Error sending OTP email:", error);
+    console.error("REGISTRATION EMAIL FAILURE:", error);
     await User.findByIdAndDelete(user._id);
     throw error;
   }
