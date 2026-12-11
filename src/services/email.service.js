@@ -1,35 +1,61 @@
-import dotenv from "dotenv/config";
-import nodemailer from "nodemailer";
+import { config } from "../config/config.js";
 
+const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
-// Create email transporter
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: Number(process.env.EMAIL_PORT),
-  secure: Number(process.env.EMAIL_PORT) === 465,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
-
-transporter.verify().then(() => console.log("SMTP server ready")).catch((error) => 
-  console.error("SMTP ERRORR:", error));
-
-// Send an email
+// Send an email using Brevo API
 export const sendEmail = async ({ to, subject, text, html }) => {
   try {
-    const result = await transporter.sendMail({
-      from: process.env.EMAIL_FROM,
-      to,
-      subject,
-      text,
-      html,
+    const apiKey = config.brevoApiKey;
+    const senderEmail = config.brevoSenderEmail;
+    const senderName = config.brevoSenderName;
+
+    if (!apiKey || !senderEmail) {
+      throw new Error("Brevo API credentials are missing.");
+    }
+
+    const response = await fetch(BREVO_API_URL, {
+      method: "POST",
+      headers: {
+        "api-key": apiKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: {
+          name: senderName,
+          email: senderEmail,
+        },
+        to: [
+          {
+            email: to,
+          },
+        ],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
     });
+
+    const responseText = await response.text();
+
+    let result;
+    try {
+      result = responseText ? JSON.parse(responseText) : {};
+    } catch {
+      result = { message: responseText };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || `Brevo API error: ${response.status}`
+      );
+    }
+
+    console.log("Email sent successfully through Brevo.");
 
     return result;
   } catch (error) {
-    console.error("ORIGINAL EMAIL ERROR:", error);
+    console.error("BREVO EMAIL ERROR:", error);
     throw new Error(`Email delivery failed: ${error.message}`);
   }
 };
