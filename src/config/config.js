@@ -35,6 +35,11 @@ export const config = Object.freeze({
     databaseUrl: process.env.DATABASE_URL || '',
     jwtSecret,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || process.env.jwt_expires_in || '7d',
+
+    brevoApiKey: process.env.BREVO_API_KEY || '',
+    brevoSenderEmail: process.env.BREVO_SENDER_EMAIL || '',
+    brevoSenderName: process.env.BREVO_SENDER_NAME || 'ICE VAULT',
+
     storageConnection:
         process.env.AZURE_STORAGE_CONNECTION_STRING || 'UseDevelopmentStorage=true',
     storageContainer: process.env.AZURE_STORAGE_CONTAINER || 'coldroom',
