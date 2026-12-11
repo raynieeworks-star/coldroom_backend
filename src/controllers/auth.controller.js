@@ -23,6 +23,15 @@ export const register = async (req, res, next) => {
 // Verify OTP
 export const verifyOtp = async (req, res, next) => {
   try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and OTP are required."
+      });
+    }
+
     const result = await verifyUserOtp(req.body);
 
     res.status(200).json({
